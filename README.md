@@ -74,7 +74,7 @@ daemon-core stop web                                  # 优雅停止整棵进程
   "name": "my-svc",
   "type": "module",
   "dependencies": {
-    "daemon-core": "^0.3.0"
+    "daemon-core": "^0.3.1"
   }
 }
 ```
