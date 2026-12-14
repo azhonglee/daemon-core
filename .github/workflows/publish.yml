@@ -1,0 +1,67 @@
+# 推送 v* tag 后自动通过 npm Trusted Publishing（OIDC）发布到 npm 官方 registry。
+# 注意：全新包的首次发布无法走 OIDC，须先在本地执行一次 `npm login && npm publish`，
+# 再到 https://www.npmjs.com/package/daemon-core/access 绑定 GitHub Actions Trusted Publisher（工作流名 publish.yml）。
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # npm Trusted Publishing (OIDC) 要求 npm CLI >= 11.5.1；锁定主版本避免未来大版本破坏 Node 24
+      - name: 确保 npm 11 最新版以支持 Trusted Publishing
+        run: npm install -g npm@11
+
+      - run: npm ci --ignore-scripts
+
+      - name: lockfile 只含官方 registry / GitHub HTTPS 来源
+        run: npm run check:lockfile
+
+      - name: tag 与 package.json version 一致且为合法 semver
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          test "v$VERSION" = "$GITHUB_REF_NAME"
+          node -e '
+            const v = process.argv[1];
+            if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v)) {
+              console.error("package.json version 非合法 semver：", v);
+              process.exit(1);
+            }
+          ' "$VERSION"
+
+      - run: npm run typecheck
+
+      - name: dist 与 src 同步
+        run: npm run check:dist
+
+      - run: npm test
+
+      - name: 通过 OIDC 发布到 npm（预发布版本自动走 next 通道，避免覆盖 latest）
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          case "$VERSION" in
+            *-*) npm publish --tag next ;;
+            *) npm publish ;;
+          esac

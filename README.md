@@ -15,12 +15,12 @@
 ## 独立使用（不写代码）
 
 ```bash
-npm i -g git+https://github.com/azhonglee/daemon-core.git#v0.3.0   # 已依赖 daemon-core 的项目里直接用 npx daemon-core
+npm i -g daemon-core                                   # 已依赖 daemon-core 的项目里直接用 npx daemon-core
 
-daemon-core run web -- python3 -m http.server 8000   # 后台常驻：单实例、崩溃自动重启、日志轮转
-daemon-core status web                                # 退出码 0 运行中 / 3 未运行；--json 给出 PID、命令与路径
-daemon-core list                                      # 列出全部服务
-daemon-core stop web                                  # 优雅停止整棵进程树
+daemon-core run web -- python3 -m http.server 8000     # 后台常驻：单实例、崩溃自动重启、日志轮转
+daemon-core status web                                 # 退出码 0 运行中 / 3 未运行；--json 给出 PID、命令与路径
+daemon-core list                                       # 列出全部服务
+daemon-core stop web                                   # 优雅停止整棵进程树
 ```
 
 | 命令 | 作用 |
@@ -50,7 +50,7 @@ daemon-core stop web                                  # 优雅停止整棵进程
 ```jsonc
 // package.json
 "dependencies": {
-  "daemon-core": "git+https://github.com/azhonglee/daemon-core.git#v0.3.0"
+  "daemon-core": "^0.3.0"
 }
 ```
 
@@ -127,8 +127,8 @@ npm run check        # typecheck + build + test（端到端用例仅在 Linux �
 
 1. 改 `src/`（`core.ts` 内核、`profile.ts` 默认配置、`cli.ts` 命令行、`standalone.ts` + `bin.ts` 独立 CLI）并补测试（端到端用例跑的是 `dist/`，所以先 `npm run build`）。
 2. 把 `src/` 与重新编译的 `dist/` **一起提交**，推到 main，**等 main 的 CI 变绿**（`check:dist` 会重新编译并要求零差异）。
-3. 升 `package.json` 版本并提交，在干净工作区跑 `npm run release:check`，再打 tag：`git tag -a vX.Y.Z -m vX.Y.Z && git push origin main vX.Y.Z`（tag 的 CI 会校验 tag 与 version 一致）。
-4. 在依赖本包的宿主项目中把 `package.json` 的依赖 tag 更新为新版本，重新安装依赖并运行对应校验。
+3. 升 `package.json` 版本并提交，在干净工作区跑 `npm run release:check`，再打 tag：`git tag -a vX.Y.Z -m vX.Y.Z && git push origin main vX.Y.Z`（[publish.yml](.github/workflows/publish.yml) 会校验 tag 与 version 一致并通过 npm Trusted Publishing / OIDC 自动发布到 npm 官方 registry；**首次发布新包**需先本地执行 `npm login && npm publish`，再到 npmjs.com 包设置页绑定 Trusted Publisher）。
+4. 在依赖本包的宿主项目中升级 `daemon-core` 版本，重新安装依赖并运行对应校验。
 
 ## License
 

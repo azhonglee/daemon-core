@@ -3,6 +3,23 @@
   "version": "0.3.0",
   "license": "MIT",
   "description": "零外部依赖的 Node 后台常驻内核：flock 单实例锁、supervisor 崩溃重启、fd 3 就绪握手、进程身份核验、systemd/容器前台检测；自带 daemon-core 命令，可直接托管任意命令",
+  "keywords": [
+    "daemon",
+    "supervisor",
+    "flock",
+    "single-instance",
+    "process-manager",
+    "cli",
+    "linux"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azhonglee/daemon-core.git"
+  },
+  "homepage": "https://github.com/azhonglee/daemon-core#readme",
+  "bugs": {
+    "url": "https://github.com/azhonglee/daemon-core/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.13"

@@ -4,7 +4,6 @@ import fs from "node:fs";
 const ALLOWED = [
   /^https:\/\/registry\.npmjs\.org\//,
   /^git\+https:\/\/github\.com\//,
-  /^git\+ssh:\/\/git@github\.com\//,
 ];
 const lock = JSON.parse(fs.readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
 const bad = Object.entries(lock.packages ?? {})
