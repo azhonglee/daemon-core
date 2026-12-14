@@ -40,18 +40,35 @@ async function waitFor(pred: () => boolean, timeoutMs = 15_000): Promise<void> {
 }
 
 /** 收到 SIGTERM 后 400ms 才写下 marker 并退出的“慢停”服务：node -e SLOW_STOP <marker> <upFile> */
-const SLOW_STOP =
-  'const fs=require("fs");process.on("SIGTERM",()=>setTimeout(()=>{fs.writeFileSync(process.argv[1],"done");process.exit(0)},400));fs.writeFileSync(process.argv[2],"up");setInterval(()=>{},1000)';
+const SLOW_STOP = [
+  'const fs = require("fs");',
+  'process.on("SIGTERM", () => setTimeout(() => { fs.writeFileSync(process.argv[1], "done"); process.exit(0); }, 400));',
+  'fs.writeFileSync(process.argv[2], "up");',
+  "setInterval(() => {}, 1000);",
+].join("\n");
+
 /**
  * 留下一个脱离进程组、仍占着输出管道的后代（sleep 300），自己稍后退出：
  * node -e ESCAPEE <pidsFile> <escapeesFile> <exitCode> <delayMs>
  */
-const ESCAPEE =
-  'const fs=require("fs"),cp=require("child_process");fs.appendFileSync(process.argv[1],process.pid+"\\n");const c=cp.spawn("sleep",["300"],{detached:true,stdio:"inherit"});fs.appendFileSync(process.argv[2],c.pid+"\\n");c.unref();setTimeout(()=>process.exit(Number(process.argv[3])),Number(process.argv[4]))';
+const ESCAPEE = [
+  'const fs = require("fs");',
+  'const cp = require("child_process");',
+  'fs.appendFileSync(process.argv[1], process.pid + "\\n");',
+  'const child = cp.spawn("sleep", ["300"], { detached: true, stdio: "inherit" });',
+  'fs.appendFileSync(process.argv[2], child.pid + "\\n");',
+  "child.unref();",
+  "setTimeout(() => process.exit(Number(process.argv[3])), Number(process.argv[4]));",
+].join("\n");
 
 /** 启动时记 "start <pid>"，收到 SIGTERM 后 400ms 记 "stop <pid>" 再退出：node -e EVENT_SERVER <logFile> */
-const EVENT_SERVER =
-  'const fs=require("fs"),log=process.argv[1];fs.appendFileSync(log,"start "+process.pid+"\\n");process.on("SIGTERM",()=>setTimeout(()=>{fs.appendFileSync(log,"stop "+process.pid+"\\n");process.exit(0)},400));setInterval(()=>{},1000)';
+const EVENT_SERVER = [
+  'const fs = require("fs");',
+  "const log = process.argv[1];",
+  'fs.appendFileSync(log, "start " + process.pid + "\\n");',
+  'process.on("SIGTERM", () => setTimeout(() => { fs.appendFileSync(log, "stop " + process.pid + "\\n"); process.exit(0); }, 400));',
+  "setInterval(() => {}, 1000);",
+].join("\n");
 /**
  * 在命令的进程组里留下一个僵尸：fork 出的子进程立即退出且永不被回收，父进程随后 setsid 离开该组并长驻。
  * python3 -c ZOMBIE_MAKER <parentPidFile>

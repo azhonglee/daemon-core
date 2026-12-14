@@ -218,6 +218,7 @@ describe("runDaemonCli 端到端（Linux）", { skip: SUPPORTED ? false : "需�
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
   });
+
   it("--_supervised 只接受持锁 supervisor 拉起的进程，手动调用被拒绝", () => {
     const dataDir = tmpDir();
     try {

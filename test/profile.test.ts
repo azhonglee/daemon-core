@@ -112,6 +112,19 @@ describe("defineDaemonProfile", () => {
       assert.throws(() => defineDaemonProfile({ serviceName: "svc", cliFile: "relative/cli.ts" }), /cliFile 必须是绝对路径/);
       assert.throws(() => defineDaemonProfile({ serviceName: "svc", cliFile, envPrefix: "lower" }), /envPrefix 不合法/);
       assert.throws(() => defineDaemonProfile({ serviceName: "svc", cliFile, timeouts: { stopTimeoutMs: 0 } }), /stopTimeoutMs 必须是正整数/);
+      assert.throws(
+        () => defineDaemonProfile({ serviceName: "svc", cliFile, timeouts: { stopTimeoutMs: null as unknown as number } }),
+        /stopTimeoutMs 必须是正整数/,
+      );
+      assert.throws(
+        () =>
+          defineDaemonProfile({
+            serviceName: "svc",
+            cliFile,
+            timeouts: { stopTimoutMs: "30s" } as unknown as Partial<typeof DAEMON_PROFILE_DEFAULTS>,
+          }),
+        /stopTimoutMs 必须是正整数/,
+      );
       assert.throws(() => defineDaemonProfile({ serviceName: "svc", cliFile, scriptSuffixes: [], packageName: "x" }), /scriptSuffixes 不能为空/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

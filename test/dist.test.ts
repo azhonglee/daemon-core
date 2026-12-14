@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -37,15 +38,16 @@ describe("dist", () => {
     assert.ok((fs.statSync(binFile).mode & 0o111) !== 0, "dist/bin.js 需带可执行位（git checkout 后可直接运行）");
   });
 
-  it("src 仅依赖 node: 内置模块与包内相对模块", () => {
+  it("src 仅依赖 node: 内置模块与包内相对模块（core.ts 零本地导入）", () => {
     const srcDir = path.join(ROOT, "src");
     const files = fs.readdirSync(srcDir).filter((f) => f.endsWith(".ts"));
     assert.ok(files.includes("index.ts"));
     for (const f of files) {
       const text = fs.readFileSync(path.join(srcDir, f), "utf8");
-      for (const m of text.matchAll(/from\s+"([^"]+)"/g)) {
-        const spec = m[1];
+      const { importedFiles } = ts.preProcessFile(text, true, true);
+      for (const { fileName: spec } of importedFiles) {
         if (spec.startsWith("./")) {
+          assert.notEqual(f, "core.ts", `core.ts 是内核，禁止本地导入：${spec}`);
           assert.match(spec, /^\.\/[a-z-]+\.ts$/, `${f}: 相对导入须带 .ts 后缀：${spec}`);
           assert.ok(fs.existsSync(path.join(srcDir, spec)), `${f}: ${spec} 不存在`);
         } else {

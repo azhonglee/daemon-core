@@ -15,6 +15,7 @@ import {
   isDaemonPidAlive,
   isExpectedDaemonProcess,
   readDaemonLockInfo,
+  startDaemon,
 } from "../src/index.ts";
 import { DEMO_PROFILE } from "./fixtures/demo-daemon.ts";
 
@@ -218,6 +219,39 @@ setInterval(() => {}, 60_000);
       assert.equal(JSON.parse(stopped.stdout.trim()).status, "stopped", stopped.stderr);
     } finally {
       spawnSync(process.execPath, [jsEntry, "stop"], { timeout: 30_000 });
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("startDaemon 握手失败后等待子进程退出期间保留 stderr，不引发 EPIPE", async () => {
+    const dataDir = tmpDir();
+    const marker = path.join(dataDir, "stderr-write.txt");
+    const failEntry = path.join(dataDir, "fail-entry.mjs");
+    fs.writeFileSync(
+      failEntry,
+      [
+        'import fs from "node:fs";',
+        "const fd = Number(process.env.DEMO_READY_FD);",
+        'fs.writeSync(fd, JSON.stringify({ ok: false, error: "boot failed" }) + "\\n");',
+        "fs.closeSync(fd);",
+        "setTimeout(() => {",
+        "  try {",
+        '    fs.writeSync(2, "final diagnostic\\n");',
+        `    fs.writeFileSync(${JSON.stringify(marker)}, "ok");`,
+        "  } catch (err) {",
+        `    fs.writeFileSync(${JSON.stringify(marker)}, String(err.code ?? err.message));`,
+        "  }",
+        "  process.exit(1);",
+        "}, 60);",
+      ].join("\n"),
+    );
+    try {
+      await assert.rejects(
+        startDaemon({ ...DEMO_PROFILE, nodeArgs: [] }, { dataDir, cliFile: failEntry }),
+        /boot failed/,
+      );
+      assert.equal(fs.readFileSync(marker, "utf8"), "ok");
+    } finally {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
   });

@@ -25,29 +25,28 @@ export interface ServiceCommandOptions {
     readyAfterMs: number;
     /** 停止时 SIGTERM 后等待多久再 SIGKILL 命令进程组 */
     stopTimeoutMs: number;
-    /** 命令的环境变量，默认 process.env */
+    /** 命令的环境变量，默认 `process.env` */
     env?: NodeJS.ProcessEnv;
 }
 /**
  * 托管一条外部命令直到它退出（{@link runDaemonService} 的服务主体）。返回值即托管进程的退出码：
- * 被要求停止时为 0，否则为命令自身的退出码（被信号杀死时为 128 + 信号值）；命令无法启动时抛错。
+ * 被要求停止时为 0，否则为命令自身的退出码（被信号杀死时为 `128 + 信号值`）；命令无法启动时抛错。
  */
 export declare function runServiceCommand(ctx: DaemonRunContext, opts: ServiceCommandOptions): Promise<number>;
-type Print = (line: string) => void;
 export interface StandaloneCliOptions {
     /**
-     * 本 CLI 的入口文件（bin.ts / dist/bin.js 的绝对路径）：supervisor 与托管进程以它重新拉起，
-     * 也是 `stop` 核验进程身份的依据（入口路径 + 所在包的 package.json name）。
+     * 本 CLI 的入口文件（`bin.ts` / `dist/bin.js` 的绝对路径）：supervisor 与托管进程以它重新拉起，
+     * 也是 `stop` 核验进程身份的依据（入口路径 + 所在包的 `package.json` `name`）。
      */
     entryFile: string;
     /** 默认 `process.argv.slice(2)` */
     argv?: readonly string[];
-    /** 用于读取 `DAEMON_CORE_HOME`，默认 process.env */
+    /** 用于读取 `DAEMON_CORE_HOME`，默认 `process.env` */
     env?: NodeJS.ProcessEnv;
-    /** 输出（便于测试），默认 console.log / console.error */
-    stdout?: Print;
-    stderr?: Print;
+    /** 输出（便于测试），默认 `console.log` / `console.error` */
+    stdout?: (line: string) => void;
+    stderr?: (line: string) => void;
 }
-/** 运行独立 CLI，返回进程退出码（退出码约定同 {@link DAEMON_CLI_EXIT}；前台 run 结束时直接以命令的退出码退出进程）。 */
+/** 运行独立 CLI，返回进程退出码（退出码约定同 {@link DAEMON_CLI_EXIT}；前台 `run` 结束时直接以命令的退出码退出进程）。 */
 export declare function runStandaloneCli(opts: StandaloneCliOptions): Promise<number>;
 export {};
