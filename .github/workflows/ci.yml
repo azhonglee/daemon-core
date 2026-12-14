@@ -1,0 +1,44 @@
+# 每个 PR 与 main 推送：typecheck → 重新编译并要求已提交的 dist/ 零差异 → 测试（端到端用例依赖 Linux flock 与 /proc）。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: npm run check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+      - name: lockfile 只含官方 registry / GitHub 来源
+        run: npm run check:lockfile
+      - name: tag 与 package.json version 一致
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm run typecheck
+      - name: dist 与 src 同步（宿主直接安装已提交的 dist/）
+        run: npm run check:dist
+      - run: npm test

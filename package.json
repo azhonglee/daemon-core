@@ -1,0 +1,36 @@
+{
+  "name": "daemon-core",
+  "version": "0.3.0",
+  "license": "MIT",
+  "description": "零外部依赖的 Node 后台常驻内核：flock 单实例锁、supervisor 崩溃重启、fd 3 就绪握手、进程身份核验、systemd/容器前台检测；自带 daemon-core 命令，可直接托管任意命令",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "daemon-core": "dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/bin.js",
+    "typecheck": "tsc",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "check": "npm run typecheck && npm run build && npm test",
+    "check:dist": "npm run build && git diff --exit-code --stat -- dist && test -z \"$(git status --porcelain -- dist)\"",
+    "check:lockfile": "node scripts/check-lockfile.mjs",
+    "release:check": "test -z \"$(git status --porcelain)\" && npm run check && npm run check:dist && npm run check:lockfile"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "5.9.3"
+  }
+}
